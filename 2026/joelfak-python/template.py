@@ -16,7 +16,7 @@ def part2(data):
 ## Unit tests ########################################################
 
 @pytest.fixture
-def input():
+def test_input():
     return 0
 
 @pytest.mark.parametrize("test_input,expected", [(35, 35),
@@ -24,8 +24,8 @@ def input():
 def test_help_function(test_input, expected):
     assert test_input == expected
 
-def test_part1(input):
-    assert part1(input) == 0
+def test_part1(test_input):
+    assert part1(test_input) == 0
 
 ## Main ########################################################
 

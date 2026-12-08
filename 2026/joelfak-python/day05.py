@@ -6,6 +6,7 @@ import helpfunctions as hf
 import sys, pytest, logging
 import itertools
 from pprint import pprint
+from collections import deque
 
 logger = logging.getLogger(__name__)
 
@@ -108,9 +109,24 @@ def part1(data):
     # print(sorted(numbers))
     return sum(numbers)
 
+
 @hf.timing
 def part2(data):
-    return 0
+    buttons = [Button.createButton(button_str) for button_str in data.split()]
+    visited_numbers = set()
+
+    queue = deque([0])
+    while queue:
+        number = queue.popleft()
+        if number not in visited_numbers:
+            visited_numbers.add(number)
+            # print(number)
+            for button in buttons:
+                next_number = button.press(number)
+                if next_number not in visited_numbers and next_number not in queue and next_number < 10000:
+                    queue.append(next_number)
+
+    return sum(visited_numbers)
 
 ## Unit tests ########################################################
 
@@ -143,6 +159,9 @@ def test_button_functions(current_number, button: Button, expected_result):
 
 def test_part1():
     assert part1("[9] [*9] [/2] [1->9] [oct] [bksp]") == 4268
+
+def test_part2():
+    assert part2("[9] [*9] [/2] [1->9] [oct] [bksp]") == 35332647
 
 ## Main ########################################################
 

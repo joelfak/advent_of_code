@@ -5,6 +5,7 @@ import sys, pytest, logging
 from collections import defaultdict
 import math
 from pprint import pprint
+import numpy as np
 
 logger = logging.getLogger(__name__)
 
@@ -12,8 +13,7 @@ def print_grid(grid):
     for row in grid:
         print(*row, sep=",")
 
-@hf.timing
-def part1(data):
+def create_grid(data):
     light_connections = defaultdict(list)
     for line in data:
         light, connected_lights_string = line.split("-")
@@ -63,15 +63,73 @@ def part1(data):
             # print(row, col, neighbor_top_connections, neighbor_left_connections, common_neighbors)
             grid[row].append([n for n in common_neighbors if n not in placed_lights][0])
             placed_lights.add(grid[row][col])
+    return grid, grid_height, grid_width
 
-
-    print_grid(grid)
-
+@hf.timing
+def part1(data):
+    grid, grid_height, grid_width = create_grid(data)
     return grid[grid_height // 2][grid_width // 2]
 
 @hf.timing
-def part2(data):
-    return 0
+def part2(connections, known_coordinates, searched_light):
+    grid, _, _ = create_grid(connections)
+    grid_np = np.array(grid)
+
+    for grid_np in (grid_np, np.flip(grid_np, 0)):
+        print(f"Searching grid:\n{grid_np}")
+        known_lights = list(known_coordinates.keys())
+        light_a = known_lights[0]
+        light_a_coord = np.argwhere(grid_np == light_a)[0]
+        light_a_target = np.array(known_coordinates[light_a])
+        translation = light_a_target - light_a_coord
+        print(f"{light_a=}, {light_a_target=}, {light_a_coord=}, {translation=}")
+
+        light_b = known_lights[1]
+        light_b_coord = np.argwhere(grid_np == light_b)[0]
+        light_b_translated = light_b_coord + translation
+        light_b_target = np.array(known_coordinates[light_b])
+        rotation = None
+        # for rot, candidate in get_rotatated_candidates(light_a_target, light_b_translated).items():
+        rotated_candidates = {rot: rotate_quarters(light_a_target, light_b_translated, rot) for rot in range(0,4)}
+        # print(f"{rotated_candidates=}")
+        for rot, candidate in rotated_candidates.items():
+            # print(f"{rot=}, {candidate=}, {light_b_target=}")
+            if np.all(candidate == light_b_target):
+                print(f"Rotation found: {rot}")
+                rotation = rot
+                break
+        if not rotation:
+            print("No rotation found")
+            continue
+        print(f"{light_b=}, {light_b_target=}, {light_b_coord=}, {light_b_translated=}, {rotation=}")
+
+        searched_light_coord = np.argwhere(grid_np == searched_light)[0]
+        searched_light_translated = searched_light_coord + translation
+        searched_light_translated_and_rotated = rotate_quarters(light_a_target, searched_light_translated, rotation)
+        print(f"{searched_light=}, {searched_light_coord=}, {searched_light_translated=}, {searched_light_translated_and_rotated=}")
+        break
+
+    return searched_light_translated_and_rotated
+
+def get_rotatated_candidates(pivot, coord_to_rotate):
+    diff = coord_to_rotate - pivot
+    print(f"{diff=}")
+    candidates = {
+        0: pivot + ( diff[0],  diff[1]),
+        1: pivot + ( diff[1], -diff[0]),
+        2: pivot + (-diff[0], -diff[1]),
+        3: pivot + (-diff[1],  diff[1]),
+    }
+    return candidates
+
+def rotate_quarters(pivot, coord_to_rotate, num_quarters):
+    diff = coord_to_rotate - pivot
+    match num_quarters:
+        case 0: return pivot + ( diff[0],  diff[1]),
+        case 1: return pivot + ( diff[1], -diff[0]),
+        case 2: return pivot + (-diff[0], -diff[1]),
+        case 3: return pivot + (-diff[1],  diff[1]),
+    return np.array([0, 0])
 
 ## Unit tests ########################################################
 
@@ -88,6 +146,14 @@ def test_input():
 def test_part1(test_input):
     assert part1(test_input) == 6
 
+def test_part2(test_input):
+    result = part2(test_input, {1:(11,20), 2: (10,22), 3:(12,20)}, 7)
+    assert np.all(result == np.array([12,22]))
+
+def test_part2_flipped(test_input):
+    result = part2(test_input, {1:(11,20), 2: (12,22), 3:(10,20)}, 7)
+    assert np.all(result == np.array([10,22]))
+
 ## Main ########################################################
 
 if __name__ == '__main__':
@@ -97,4 +163,4 @@ if __name__ == '__main__':
 
     print("Advent of code day X")
     print(f"Part1 result: {part1(input.copy())}")
-    print(f"Part2 result: {part2(input.copy())}")
+    print(f"Part2 result: {part2(input.copy(), {1: (47,30), 2: (29,59), 3: (56,35)}, 2026)}")

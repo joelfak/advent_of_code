@@ -72,20 +72,42 @@ def part1(instruction_strings):
 
 @hf.timing
 def part2(instruction_strings):
-    return 0
+    instructions:list[Instruction] = [Instruction.parse_string(instr) for instr in instruction_strings]
+    instructions_dict = {instr.name: instr for instr in instructions}
+    print(*instructions_dict.items(), sep="\n")
+    for instr in instructions:
+        if instr.type == InstructionType.RELATIVE and instr.row is not None and instr.col is not None:
+            reversed_instruction = Instruction(instr.dependencies[0], InstructionType.RELATIVE, -instr.row, -instr.col, [instr.name])
+            print(f"{reversed_instruction=}")
+            instructions_dict[reversed_instruction.name] = reversed_instruction
+    print("Number of instructions:", len(instructions), len(instructions_dict.keys()))
+    print(*instructions_dict.items(), sep="\n")
+        
+    return instructions_dict["X"].get_position(instructions_dict)
 
 ## Unit tests ########################################################
 
-def test_part1():
+# def test_part1():
+#     instruction_strings = [ "A is at 10606,13707",
+#                             "B is +17,-161 from A",
+#                             "C is -91,+60 from D",
+#                             "E is at 10379,13888",
+#                             "G is +0,-0 from H",
+#                             "SHOVEL is between F and C",
+#                             "F is at 9960,13817",
+#                             "D is between E and B"]
+#     assert part1(instruction_strings) == (10185,13797)
+
+def test_part2():
     instruction_strings = [ "A is at 10606,13707",
                             "B is +17,-161 from A",
-                            "C is -91,+60 from D",
+                            "D is +91,-60 from C",
                             "E is at 10379,13888",
                             "G is +0,-0 from H",
-                            "SHOVEL is between F and C",
+                            "X is between F and C",
                             "F is at 9960,13817",
                             "D is between E and B"]
-    assert part1(instruction_strings) == (10185,13797)
+    assert part2(instruction_strings) == (10185,13797)
 
 ## Main ########################################################
 
